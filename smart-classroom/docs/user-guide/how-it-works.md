@@ -38,7 +38,7 @@ The audio pipeline handles speech-to-text conversion and content summarization:
   Generates concise summaries of transcribed text using the OpenVINO™ LLM provider.
 
 - **Content Segmentation**
-  The LLM segments the transcript into 15–25 topic-based sections, each of which is encoded and indexed into the vector store. Users can then search lecture content by natural-language queries, retrieving the most relevant topic segments.
+  The LLM segments the transcript into 15–25 topic-based sections, each of which is encoded and indexed into the vector store. Users can then search lecture content by natural-language queries, retrieving the most relevant topic segments. When a session has both audio and video, segmentation runs only if their durations differ by no more than 10%; see `POST /content-segmentation` in the [API Reference](../dev-guide/api-reference.md#post-content-segmentation).
 
 ## Video Analytics Pipeline
 
@@ -65,12 +65,13 @@ Each pipeline is built as a DL Streamer processing graph with the following stag
 
 ### Classroom Statistics
 
-The VA pipeline aggregates per-frame metadata into classroom engagement statistics:
+The VA pipeline aggregates the front camera's per-frame metadata into classroom engagement statistics:
 
-- **Student count** — Number of students detected by the front pipeline. On Windows, each one-minute window takes the median of its per-frame counts, which smooths out frames where a student is briefly missed or detected twice, and the class value is the median over all windows, so the minutes when students are arriving or leaving do not skew it. The window length and percentile are set by `count_bucket_sec` and `count_percentile` under `va_pipeline.pose_statistics` in `config.yaml`. On Linux, the count is the average over the most recent 150 frames (`VA_POSE_STUDENT_COUNT_WINDOW_FRAMES`).
-- **Stand-up events** — Per-student stand-up detection with noise filtering
-- **Hand-raise events** — Per-student hand-raise tracking with configurable confirmation thresholds
-- **Per-student tracking** — Re-identified students are tracked across frames with unique IDs
+- **Student count** — Typical number of students in view during the class.
+- **Stand-ups** — How many times students stood up, in total and per re-identified student.
+- **Hand raises** — How many times students raised a hand.
+
+The counts are estimates based on body keypoints and indicate how active a class was. See [Class Statistics](../dev-guide/va-pipeline/class-statistics.md) for how each value is calculated on Windows and the parameters under `va_pipeline.pose_statistics` in `config.yaml`. The Linux backend calculates them differently; see the [VA Pipeline Guide](../dev-guide/va-pipeline/va-pipeline-guide.md#8-classroom-statistics).
 
 ### Streaming and Distribution
 
