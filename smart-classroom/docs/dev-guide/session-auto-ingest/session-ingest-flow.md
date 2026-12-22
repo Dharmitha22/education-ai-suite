@@ -70,13 +70,15 @@ tag fields when session ingest is enabled.
 ## Status And Scheduling
 
 Each enabled artifact can report `pending`, `queued`, `in_progress`, `ready`,
-`failed` or `skipped`. The session-level status is computed in this order:
+`failed` or `skipped`. The session-level status is the first matching row:
 
-1. Any queued or in-progress artifact gives `in_progress`.
-2. Otherwise, any failed artifact gives `failed`.
-3. Otherwise, any artifact with a recorded indexed hash gives `ready`.
-4. Otherwise, if all enabled artifacts are skipped, the result is `skipped`.
-5. Otherwise, the result is `pending`.
+| Order | Condition | Session status |
+|---|---|---|
+| 1 | Any artifact is queued or in progress | `in_progress` |
+| 2 | Any artifact failed | `failed` |
+| 3 | Any artifact has a recorded indexed hash | `ready` |
+| 4 | All enabled artifacts are skipped | `skipped` |
+| 5 | None of the above | `pending` |
 
 Consequently, a session can be `ready` while another artifact is still pending,
 and an unchanged artifact can be `skipped` while its retained hash makes the
