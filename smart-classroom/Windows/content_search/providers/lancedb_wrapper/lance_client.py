@@ -226,12 +226,16 @@ class _SharedDB:
     def _maintain_loop(self):
         while True:
             time.sleep(_MAINTAIN_INTERVAL_S)
-            names, self._dirty = self._dirty, set()
-            for name in names:
-                try:
-                    self.maintain(name)
-                except Exception as e:
-                    logger.warning(f"[lancedb] Maintenance of '{name}' failed: {e}")
+            self._maintain_dirty()
+
+    def _maintain_dirty(self):
+        names, self._dirty = self._dirty, set()
+        for name in names:
+            try:
+                self.maintain(name)
+            except Exception as e:
+                self._dirty.add(name)
+                logger.warning(f"[lancedb] Maintenance of '{name}' failed, retrying next cycle: {e}")
 
     def maintain(self, name):
         """Compact, drop deleted rows, prune old versions, build/update the index.
@@ -399,6 +403,21 @@ class LanceClientWrapper:
                     item["vector"] = list(r["vector"])
                 results.append(item)
         return results
+
+    def get_ids(self, collection_name: str, filters: dict) -> list:
+        """IDs of every row whose metadata matches `filters` (same syntax as query())."""
+        self.load_collection(collection_name)
+        tbl = self._table(collection_name)
+        if tbl is None:
+            return []
+        sql = _filter_sql(filters, self._meta_columns(tbl))
+        count = tbl.count_rows(sql)
+        if count == 0:
+            return []
+        s = tbl.search()
+        if sql:
+            s = s.where(sql)
+        return [r["id"] for r in s.select(["id"]).limit(count).to_list()]
 
     def query(self, collection_name: str, query_embeddings: list, filters: dict = None, n_results: int = 5,
               list_filter_mode: str = "or"):

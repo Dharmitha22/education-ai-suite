@@ -440,3 +440,11 @@
   opacity: 0.3;
   cursor: not-allowed;
 }
+
+.fm-session-hint {
+  width: 14px;
+  height: 14px;
+  opacity: 0.6;
+  cursor: help;
+  vertical-align: middle;
+}

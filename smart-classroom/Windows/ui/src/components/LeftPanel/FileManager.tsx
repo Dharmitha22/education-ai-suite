@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import "../../assets/css/FileManager.css";
 import handwrittenIcon from "../../assets/images/handwritten_preview.svg";
+import infoIcon from "../../assets/images/info-icon.svg";
 import { csGetFilesList, csDownloadText, getOcrDownloadUrl, mimeToShortType } from "../../services/api";
 import OcrPreviewModal from "../Modals/OcrPreviewModal";
 import RemoveConfirmationModal from "../common/RemoveConfirmationModal";
@@ -24,6 +25,8 @@ interface FileEntry {
   created_at: string;
   task_id?: string;
   ocr_text_key?: string;
+  session_id?: string;
+  label?: string;
 }
 
 interface FileListResponse {
@@ -400,8 +403,8 @@ const FileManager: React.FC<FileManagerProps> = ({ onBack }) => {
                     <tr key={file.file_hash}>
                       <td>
                         <div className="fm-file-info">
-                          <span className="fm-file-name" title={file.file_name}>
-                            <span className="fm-file-name-text">{file.file_name}</span>
+                          <span className="fm-file-name" title={file.label ?? file.file_name}>
+                            <span className="fm-file-name-text">{file.label ?? file.file_name}</span>
                             {file.ocr_text_key && (
                               <img
                                 src={handwrittenIcon}
@@ -438,14 +441,23 @@ const FileManager: React.FC<FileManagerProps> = ({ onBack }) => {
                       <td>{formatSize(file.size_bytes)}</td>
                       <td className="fm-created-at">{formatDate(file.created_at)}</td>
                       <td className="fm-col-remove">
-                        <button
-                          className="fm-remove-btn"
-                          disabled={removingHash === file.file_hash || fileRemoval.isRemoving}
-                          onClick={() => handleRemoveClick(file)}
-                          title={t("fileManager.removeFile")}
-                        >
-                          {removingHash === file.file_hash ? "..." : "🗑"}
-                        </button>
+                        {file.session_id ? (
+                          <img
+                            src={infoIcon}
+                            alt=""
+                            className="fm-session-hint"
+                            title={t("fileManager.sessionArtifactHint")}
+                          />
+                        ) : (
+                          <button
+                            className="fm-remove-btn"
+                            disabled={removingHash === file.file_hash || fileRemoval.isRemoving}
+                            onClick={() => handleRemoveClick(file)}
+                            title={t("fileManager.removeFile")}
+                          >
+                            {removingHash === file.file_hash ? "..." : "🗑"}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
